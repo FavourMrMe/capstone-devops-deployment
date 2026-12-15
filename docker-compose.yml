@@ -1,0 +1,52 @@
+services:
+  nginx:
+    build: ./nginx
+    ports:
+      - "80:80"            # the ONLY port published to the host
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - appnet
+
+  web:
+    build: ./web
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    expose:
+      - "5000"             # reachable by other containers only, not the host
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - appnet
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"             # internal only
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    networks:
+      - appnet
+
+volumes:
+  redis-data:
+
+networks:
+  appnet:

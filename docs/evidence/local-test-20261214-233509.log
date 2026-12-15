@@ -1,0 +1,28 @@
+== Local test run: Mon 14 Dec 2026 23:35:09 PST ==
+
+--- 1. Containers ---
+NAME                   IMAGE                COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+capstone-app-nginx-1   capstone-app-nginx   "/docker-entrypoint.…"   nginx     2 minutes ago   Up 2 minutes             0.0.0.0:80->80/tcp, [::]:80->80/tcp
+capstone-app-redis-1   redis:7-alpine       "docker-entrypoint.s…"   redis     2 minutes ago   Up 2 minutes (healthy)   6379/tcp
+capstone-app-web-1     capstone-app-web     "gunicorn --bind 0.0…"   web       2 minutes ago   Up 2 minutes (healthy)   5000/tcp
+
+--- 2. Health endpoints ---
+nginx : 200
+app   : 200
+
+--- 3. Core behavior: counter increments (5 requests) ---
+count = 1
+count = 2
+count = 3
+count = 4
+count = 5
+
+--- 4. Failure test: stop Redis ---
+page   during outage (expect 503): 503
+health during outage (expect 503): 503
+
+--- 5. Recovery: start Redis ---
+health after recovery (expect 200): 200
+counter after recovery (persisted in volume): {"count":5,"host":"107b29f27b6d"}
+
+Log saved to local-test-20261214-233509.log
